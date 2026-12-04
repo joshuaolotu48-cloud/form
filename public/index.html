@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Register for the Apostolic Faith Church Ikeja Branch December Retreat."
+    />
+    <meta name="theme-color" content="#070537" />
+    <title>December Retreat | Attendee Registration</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <section class="event-banner" aria-label="December Retreat event banner">
+        <img
+          class="event-banner__image"
+          src="assets/december-retreat-banner.png"
+          alt="Apostolic Faith Church Ikeja Branch December Retreat: Open the Door for the Shepherd of Life. Saturday, December 5, 2026 at 10:00 am, 38 Ogundana Street, Allen Avenue, Ikeja."
+        />
+      </section>
+
+      <section class="registration" aria-labelledby="registration-title">
+        <div class="registration__intro">
+          <p class="eyebrow">We look forward to welcoming you</p>
+          <h1 id="registration-title">Attendee registration</h1>
+          <p class="intro-copy">
+            Share a few details to register for the December Retreat.
+            <br />
+            Online Registration is for guests aged 12 and above.
+          </p>
+        </div>
+
+        <form id="registration-form" class="form-card" novalidate>
+          <div class="form-grid">
+            <div class="field field--full">
+              <label for="full-name">Full name <span aria-hidden="true">*</span></label>
+              <input
+                id="full-name"
+                name="fullName"
+                type="text"
+                autocomplete="name"
+                placeholder="Enter your full name"
+                required
+              />
+              <span class="field-error" id="full-name-error"></span>
+            </div>
+
+            <fieldset class="field field--full gender-field">
+              <legend>Gender <span aria-hidden="true">*</span></legend>
+              <div class="gender-options">
+                <label class="choice">
+                  <input type="radio" name="gender" value="Female" required />
+                  <span>Female</span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="gender" value="Male" />
+                  <span>Male</span>
+                </label>
+              </div>
+              <span class="field-error" id="gender-error"></span>
+            </fieldset>
+
+            <div class="field field--full">
+              <label for="phone">Phone number <span aria-hidden="true">*</span></label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                inputmode="tel"
+                placeholder="e.g. +234 801 234 5678"
+                required
+              />
+              <span class="field-error" id="phone-error"></span>
+            </div>
+
+            <div class="field field--full">
+              <label for="school">School <span class="optional-label">(optional)</span></label>
+              <input
+                id="school"
+                name="school"
+                type="text"
+                autocomplete="organization"
+                maxlength="120"
+                placeholder="Enter your school name if applicable"
+              />
+            </div>
+
+            <label class="checkbox-choice field--full">
+              <input id="is-non-student" name="isNonStudent" type="checkbox" />
+              <span>I am not a student</span>
+            </label>
+
+            <div class="field field--full">
+              <label for="address">House address <span aria-hidden="true">*</span></label>
+              <input
+                id="address"
+                name="address"
+                type="text"
+                autocomplete="street-address"
+                placeholder="Enter your house address"
+                required
+              />
+              <span class="field-error" id="address-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="email">Email address <span class="optional-label">(optional)</span></label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+              />
+              <span class="field-error" id="email-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="birth-year">Year of birth <span aria-hidden="true">*</span></label>
+              <input
+                id="birth-year"
+                name="birthYear"
+                type="number"
+                inputmode="numeric"
+                min="1900"
+                max="2026"
+                step="1"
+                placeholder="e.g. 2005"
+                aria-describedby="birth-year-help age-error"
+                required
+              />
+              <span class="field-hint" id="birth-year-help">Enter the year only (YYYY).</span>
+              <span class="field-error" id="age-error" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="eligibility-message" id="eligibility-message" role="alert" hidden>
+            <span class="eligibility-message__icon" aria-hidden="true">!</span>
+            <p>
+              Sorry, you have to register at the information center. This online
+              form is for people aged 12 and above in 2026.
+            </p>
+          </div>
+
+          <div class="eligibility-message" id="submission-error" role="alert" hidden>
+            <span class="eligibility-message__icon" aria-hidden="true">!</span>
+            <p></p>
+          </div>
+
+          <button class="submit-button" type="submit">
+            <span>Complete registration</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <p class="form-note">
+            Fields marked with * are required. Your details will be shared with
+            retreat organizers to coordinate attendance.
+          </p>
+
+          <div class="success-message" id="success-message" role="status" hidden>
+            <span class="success-message__icon" aria-hidden="true">✓</span>
+            <div>
+              <h2>Thank you for registering!</h2>
+              <p>Your registration has been received.</p>
+            </div>
+          </div>
+        </form>
+
+        <footer class="page-footer">
+          <span>APOSTOLIC FAITH CHURCH · IKEJA BRANCH</span>
+          <span>DECEMBER RETREAT 2026</span>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>
