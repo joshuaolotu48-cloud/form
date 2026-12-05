@@ -44,7 +44,7 @@ For local development, keep using `.env` and the private key in `secrets/service
 
 ## Data handling
 
-- The form requires a phone number and birth year, allows email and school to be blank, and accepts attendees of any age.
+- The form requires a birth year, allows phone, email and school to be blank, and accepts attendees of any age.
 - Students can choose one of the listed schools or enter a new name with **Other**. Submitted school names are added to the spreadsheet-backed options for later visitors.
 - The optional **I am not a student** checkbox is recorded as attendee type; unchecked registrations are recorded as students.
 - Keep the spreadsheet private to organizers, explain how attendee contact/address details will be used, and delete them when no longer needed.

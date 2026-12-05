@@ -96,11 +96,24 @@ test("appends valid registrations without age restrictions", async () => {
   });
   assert.equal(under12Response.status, 201);
   assert.equal(appendedRows.length, 2);
+
+  const noPhoneResponse = await fetch(`${baseUrl}/api/registrations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...validRegistration, phone: "" }),
+  });
+  assert.equal(noPhoneResponse.status, 201);
+  assert.equal(appendedRows[2][3], "");
 });
 
 test("accepts registration without an email address", () => {
   const registration = validateRegistration({ ...validRegistration, email: "" });
   assert.equal(registration.email, "");
+});
+
+test("accepts registration without a phone number", () => {
+  const registration = validateRegistration({ ...validRegistration, phone: "" });
+  assert.equal(registration.phone, "");
 });
 
 test("records optional school and non-student category", () => {

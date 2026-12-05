@@ -74,7 +74,12 @@ function validateRegistration(data) {
   }
 
   const fullName = boundedString(data.fullName, 1, 120, "Full name");
-  const phone = boundedString(data.phone, 1, 24, "Phone number");
+  const phone =
+    data.phone === undefined ||
+    data.phone === null ||
+    (typeof data.phone === "string" && !data.phone.trim())
+      ? ""
+      : boundedString(data.phone, 1, 24, "Phone number");
   const school =
     data.school === undefined || data.school === null || (typeof data.school === "string" && !data.school.trim())
       ? ""
@@ -91,7 +96,10 @@ function validateRegistration(data) {
   const birthYear = Number(data.birthYear);
 
   const phoneDigits = phone.replace(/\D/g, "");
-  if (!/^[+()\d\s-]+$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+  if (
+    phone &&
+    (!/^[+()\d\s-]+$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15)
+  ) {
     throw requestError("Enter a valid phone number with 7 to 15 digits.");
   }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

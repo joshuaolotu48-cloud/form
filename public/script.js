@@ -27,7 +27,6 @@ function clearErrors() {
     }
   }
   document.querySelector("#gender-error").textContent = "";
-  document.querySelector("#gender-error").textContent = "";
 }
 
 function setFieldError(fieldName, message) {
@@ -136,9 +135,6 @@ form.addEventListener("submit", async (event) => {
   }
   if (!selectedGender) {
     document.querySelector("#gender-error").textContent = "Please select a gender.";
-  }
-  if (!phone.value.trim()) {
-    setFieldError("phone", "Please enter your phone number.");
   }
   if (schoolSelect.value === "__other__" && !school) {
     document.querySelector("#school-error").textContent = "Please enter your school name.";
