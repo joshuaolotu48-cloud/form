@@ -3,6 +3,11 @@
   functions = "netlify/functions"
 
 [[redirects]]
+  from = "/api/schools"
+  to = "/.netlify/functions/schools"
+  status = 200
+
+[[redirects]]
   from = "/api/registrations"
   to = "/.netlify/functions/registrations"
   status = 200

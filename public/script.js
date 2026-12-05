@@ -1,16 +1,18 @@
 const CURRENT_YEAR = 2026;
-const MINIMUM_AGE = 12;
 
 const form = document.querySelector("#registration-form");
 const birthYearInput = document.querySelector("#birth-year");
-const eligibilityMessage = document.querySelector("#eligibility-message");
 const successMessage = document.querySelector("#success-message");
 const submissionError = document.querySelector("#submission-error");
 const submitButton = form.querySelector('button[type="submit"]');
+const schoolSelect = form.elements.namedItem("school");
+const otherSchoolInput = form.elements.namedItem("otherSchool");
+const schoolLoading = document.querySelector("#school-loading");
 
 const fieldErrorIds = {
   fullName: "full-name-error",
   phone: "phone-error",
+  school: "school-error",
   address: "address-error",
   email: "email-error",
   birthYear: "age-error",
@@ -24,9 +26,8 @@ function clearErrors() {
       input.removeAttribute("aria-invalid");
     }
   }
-
   document.querySelector("#gender-error").textContent = "";
-  eligibilityMessage.hidden = true;
+  document.querySelector("#gender-error").textContent = "";
 }
 
 function setFieldError(fieldName, message) {
@@ -50,16 +51,67 @@ function getBirthYearStatus() {
     return { valid: false, message: "Enter a year between 1900 and 2026." };
   }
 
-  if (CURRENT_YEAR - year < MINIMUM_AGE) {
-    return { valid: false, underAge: true };
-  }
-
   return { valid: true };
 }
 
+function addSchoolOption(name) {
+  const normalizedName = name.trim();
+  if (!normalizedName) {
+    return;
+  }
+
+  const alreadyExists = Array.from(schoolSelect.options).some(
+    (option) => option.value.toLocaleLowerCase() === normalizedName.toLocaleLowerCase(),
+  );
+  if (alreadyExists) {
+    return;
+  }
+
+  const otherOption = schoolSelect.querySelector('option[value="__other__"]');
+  schoolSelect.add(new Option(normalizedName, normalizedName), otherOption);
+}
+
+async function loadOtherSchools() {
+  schoolLoading.hidden = false;
+  try {
+    const response = await fetch("/api/schools");
+    const result = await response.json();
+    if (!response.ok || !Array.isArray(result.schools)) {
+      throw new Error(result.error || "Could not load school options.");
+    }
+
+    result.schools.forEach(addSchoolOption);
+  } catch {
+    showSubmissionError("Other school names could not be loaded. You can still enter a new school.");
+  } finally {
+    schoolLoading.hidden = true;
+  }
+}
+
+schoolSelect.addEventListener("change", () => {
+  const isOther = schoolSelect.value === "__other__";
+  otherSchoolInput.hidden = !isOther;
+  otherSchoolInput.required = isOther;
+  document.querySelector("#school-error").textContent = "";
+  schoolSelect.removeAttribute("aria-invalid");
+
+  if (isOther) {
+    otherSchoolInput.focus();
+  } else {
+    otherSchoolInput.value = "";
+    otherSchoolInput.removeAttribute("aria-invalid");
+  }
+});
+
+otherSchoolInput.addEventListener("input", () => {
+  document.querySelector("#school-error").textContent = "";
+  otherSchoolInput.removeAttribute("aria-invalid");
+});
+
+loadOtherSchools();
+
 birthYearInput.addEventListener("input", () => {
   successMessage.hidden = true;
-  eligibilityMessage.hidden = true;
   submissionError.hidden = true;
   document.querySelector("#age-error").textContent = "";
   birthYearInput.removeAttribute("aria-invalid");
@@ -73,7 +125,7 @@ form.addEventListener("submit", async (event) => {
 
   const fullName = form.elements.namedItem("fullName");
   const phone = form.elements.namedItem("phone");
-  const school = form.elements.namedItem("school");
+  const school = schoolSelect.value === "__other__" ? otherSchoolInput.value.trim() : schoolSelect.value;
   const isNonStudent = form.elements.namedItem("isNonStudent");
   const address = form.elements.namedItem("address");
   const email = form.elements.namedItem("email");
@@ -88,6 +140,10 @@ form.addEventListener("submit", async (event) => {
   if (!phone.value.trim()) {
     setFieldError("phone", "Please enter your phone number.");
   }
+  if (schoolSelect.value === "__other__" && !school) {
+    document.querySelector("#school-error").textContent = "Please enter your school name.";
+    otherSchoolInput.setAttribute("aria-invalid", "true");
+  }
   if (!address.value.trim()) {
     setFieldError("address", "Please enter your house address.");
   }
@@ -98,10 +154,6 @@ form.addEventListener("submit", async (event) => {
   const birthYearStatus = getBirthYearStatus();
   if (!birthYearStatus.valid) {
     setFieldError("birthYear", birthYearStatus.message || "");
-    if (birthYearStatus.underAge) {
-      eligibilityMessage.hidden = false;
-      eligibilityMessage.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
   }
 
   const hasFieldErrors = Object.values(fieldErrorIds).some(
@@ -110,10 +162,8 @@ form.addEventListener("submit", async (event) => {
   const hasGenderError = Boolean(document.querySelector("#gender-error").textContent);
 
   if (hasFieldErrors || hasGenderError) {
-    if (!birthYearStatus.underAge) {
-      const firstInvalidField = form.querySelector('[aria-invalid="true"]');
-      firstInvalidField?.focus();
-    }
+    const firstInvalidField = form.querySelector('[aria-invalid="true"]');
+    firstInvalidField?.focus();
     return;
   }
 
@@ -128,7 +178,7 @@ form.addEventListener("submit", async (event) => {
         fullName: fullName.value.trim(),
         gender: selectedGender.value,
         phone: phone.value.trim(),
-        school: school.value.trim(),
+        school,
         isNonStudent: isNonStudent.checked,
         address: address.value.trim(),
         email: email.value.trim(),
@@ -147,12 +197,6 @@ form.addEventListener("submit", async (event) => {
     }
 
     if (!response.ok) {
-      if (result.code === "UNDERAGE") {
-        eligibilityMessage.hidden = false;
-        eligibilityMessage.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        return;
-      }
-
       throw new Error(result.error || "Registration could not be saved.");
     }
 

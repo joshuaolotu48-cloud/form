@@ -34,8 +34,6 @@
           <h1 id="registration-title">Attendee registration</h1>
           <p class="intro-copy">
             Share a few details to register for the December Retreat.
-            <br />
-            Online Registration is for guests aged 12 and above.
           </p>
         </div>
 
@@ -85,14 +83,30 @@
 
             <div class="field field--full">
               <label for="school">School <span class="optional-label">(optional)</span></label>
+              <select id="school" name="school">
+                <option value="">Select a school, if applicable</option>
+                <option value="Ikeja Senior High School">Ikeja Senior High School</option>
+                <option value="State Senior High School">State Senior High School</option>
+                <option value="Opebi Junior Grammar School">Opebi Junior Grammar School</option>
+                <option value="Opebi Senior Grammar School">Opebi Senior Grammar School</option>
+                <option value="Ikeja Junior High School">Ikeja Junior High School</option>
+                <option value="Apostolic Faith Secondary School">
+                  Apostolic Faith Secondary School
+                </option>
+                <option value="__other__">Other</option>
+              </select>
               <input
-                id="school"
-                name="school"
+                id="other-school"
+                name="otherSchool"
                 type="text"
                 autocomplete="organization"
                 maxlength="120"
-                placeholder="Enter your school name if applicable"
+                placeholder="Type your school name"
+                aria-label="Other school name"
+                hidden
               />
+              <span class="field-hint" id="school-loading" hidden>Loading other schools…</span>
+              <span class="field-error" id="school-error"></span>
             </div>
 
             <label class="checkbox-choice field--full">
@@ -140,16 +154,8 @@
                 required
               />
               <span class="field-hint" id="birth-year-help">Enter the year only (YYYY).</span>
-              <span class="field-error" id="age-error" aria-live="polite"></span>
+              <span class="field-error" id="age-error"></span>
             </div>
-          </div>
-
-          <div class="eligibility-message" id="eligibility-message" role="alert" hidden>
-            <span class="eligibility-message__icon" aria-hidden="true">!</span>
-            <p>
-              Sorry, you have to register at the information center. This online
-              form is for people aged 12 and above in 2026.
-            </p>
           </div>
 
           <div class="eligibility-message" id="submission-error" role="alert" hidden>

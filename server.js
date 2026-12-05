@@ -8,9 +8,16 @@ const HOST = process.env.HOST || "127.0.0.1";
 const SPREADSHEET_ID = process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
 const SHEET_NAME = process.env.SHEET_NAME || "Registrations";
 const CURRENT_YEAR = 2026;
-const MINIMUM_AGE = 12;
 const MAX_BODY_BYTES = 10_000;
 const WEB_ROOT = path.join(__dirname, "public");
+const KNOWN_SCHOOLS = [
+  "Ikeja Senior High School",
+  "State Senior High School",
+  "Opebi Junior Grammar School",
+  "Opebi Senior Grammar School",
+  "Ikeja Junior High School",
+  "Apostolic Faith Secondary School",
+];
 const HEADERS = [
   "Submitted at",
   "Full name",
@@ -96,14 +103,6 @@ function validateRegistration(data) {
   if (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > CURRENT_YEAR) {
     throw requestError("Enter a valid four-digit year of birth.");
   }
-  if (CURRENT_YEAR - birthYear < MINIMUM_AGE) {
-    const error = requestError(
-      "Sorry, you have to register at the information center. This online form is for people aged 12 and above in 2026.",
-    );
-    error.code = "UNDERAGE";
-    throw error;
-  }
-
   return {
     fullName,
     gender,
@@ -265,9 +264,49 @@ async function appendRegistration(sheets, registration) {
   });
 }
 
+async function getSchoolOptions(sheets) {
+  const result = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET_NAME}!I2:I`,
+  });
+  const schoolsByName = new Map(
+    KNOWN_SCHOOLS.map((school) => [school.toLocaleLowerCase(), school]),
+  );
+
+  for (const [value] of result.data.values || []) {
+    if (typeof value !== "string" || !value.trim()) {
+      continue;
+    }
+
+    const school = value.trim();
+    const normalizedSchool = school.toLocaleLowerCase();
+    if (!schoolsByName.has(normalizedSchool)) {
+      schoolsByName.set(normalizedSchool, school);
+    }
+  }
+
+  return [...schoolsByName.values()];
+}
+
 function createServer(sheets) {
   return http.createServer(async (request, response) => {
     const requestUrl = new URL(request.url, `http://${request.headers.host || "localhost"}`);
+
+    if (requestUrl.pathname === "/api/schools") {
+      if (request.method !== "GET") {
+        response.setHeader("Allow", "GET");
+        sendJson(response, 405, { error: "Method not allowed." });
+        return;
+      }
+
+      try {
+        sendJson(response, 200, { schools: await getSchoolOptions(sheets) });
+      } catch (error) {
+        console.error("Could not load school options:", error.message);
+        sendJson(response, 502, { error: "Could not load school options right now." });
+      }
+      return;
+    }
 
     if (requestUrl.pathname === "/api/registrations") {
       if (request.method !== "POST") {
@@ -321,7 +360,6 @@ function createServer(sheets) {
             statusCode >= 500
               ? "Could not save your registration right now. Please try again later."
               : error.message,
-          ...(error.code === "UNDERAGE" ? { code: error.code } : {}),
         });
       }
       return;
@@ -403,6 +441,8 @@ if (require.main === module) {
 module.exports = {
   appendRegistration,
   createServer,
+  getSchoolOptions,
+  KNOWN_SCHOOLS,
   prepareSheet,
   validateRegistration,
 };

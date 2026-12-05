@@ -26,7 +26,7 @@ The site publishes only the `public` folder. Netlify runs the Google Sheets inte
 4. Make sure the service-account variable is available to **Functions**. Save the variables and trigger a deploy/redeploy so the function receives them.
 5. Open the public `https://<your-site-name>.netlify.app` address, submit a test registration, and verify its row in the spreadsheet.
 
-The `/api/registrations` route is rewritten to the Netlify function. The function validates the submission and appends it to the sheet. It creates or updates the expected headers as needed.
+The `/api/registrations` route is rewritten to the Netlify function. The function validates the submission and appends it to the sheet. It creates or updates the expected headers as needed. The `/api/schools` function combines the six listed schools with school names already recorded in the spreadsheet, so a submitted "Other" school becomes available as an option for later visitors.
 
 ## Create the event QR code
 
@@ -44,6 +44,7 @@ For local development, keep using `.env` and the private key in `secrets/service
 
 ## Data handling
 
-- The form requires a phone number, allows email and school to be blank, and rejects attendees younger than 12 in 2026.
+- The form requires a phone number and birth year, allows email and school to be blank, and accepts attendees of any age.
+- Students can choose one of the listed schools or enter a new name with **Other**. Submitted school names are added to the spreadsheet-backed options for later visitors.
 - The optional **I am not a student** checkbox is recorded as attendee type; unchecked registrations are recorded as students.
 - Keep the spreadsheet private to organizers, explain how attendee contact/address details will be used, and delete them when no longer needed.

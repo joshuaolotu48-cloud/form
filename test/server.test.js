@@ -4,6 +4,7 @@ const { after, before, test } = require("node:test");
 process.env.GOOGLE_SHEETS_SPREADSHEET_ID = "test-spreadsheet";
 const { createServer, prepareSheet, validateRegistration } = require("../server");
 const { handler: netlifyHandler } = require("../netlify/functions/registrations");
+const { handler: schoolsHandler } = require("../netlify/functions/schools");
 
 const validRegistration = {
   fullName: "Test Attendee",
@@ -24,6 +25,19 @@ let baseUrl;
 const sheets = {
   spreadsheets: {
     values: {
+      get: async (request) => {
+        if (request.range === "Registrations!I2:I") {
+          return {
+            data: {
+              values: appendedRows
+                .map((row) => row[8])
+                .filter(Boolean)
+                .map((school) => [school]),
+            },
+          };
+        }
+        return { data: { values: [] } };
+      },
       append: async (request) => {
         if (appendError) {
           throw appendError;
@@ -46,18 +60,16 @@ after(async () => {
   });
 });
 
-test("accepts a registrant who turns 12 in 2026", () => {
+test("accepts valid birth years", () => {
   assert.equal(validateRegistration(validRegistration).birthYear, 2014);
 });
 
-test("rejects a registrant under 12 in 2026", () => {
-  assert.throws(
-    () => validateRegistration({ ...validRegistration, birthYear: 2015 }),
-    { code: "UNDERAGE" },
-  );
+test("accepts registrants of any age when the birth year is valid", () => {
+  assert.equal(validateRegistration({ ...validRegistration, birthYear: 2015 }).birthYear, 2015);
+  assert.equal(validateRegistration({ ...validRegistration, birthYear: 2026 }).birthYear, 2026);
 });
 
-test("appends valid registrations and rejects underage submissions", async () => {
+test("appends valid registrations without age restrictions", async () => {
   const acceptedResponse = await fetch(`${baseUrl}/api/registrations`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -77,14 +89,13 @@ test("appends valid registrations and rejects underage submissions", async () =>
     "",
   ]);
 
-  const rejectedResponse = await fetch(`${baseUrl}/api/registrations`, {
+  const under12Response = await fetch(`${baseUrl}/api/registrations`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...validRegistration, birthYear: 2015 }),
   });
-  assert.equal(rejectedResponse.status, 400);
-  assert.equal((await rejectedResponse.json()).code, "UNDERAGE");
-  assert.equal(appendedRows.length, 1);
+  assert.equal(under12Response.status, 201);
+  assert.equal(appendedRows.length, 2);
 });
 
 test("accepts registration without an email address", () => {
@@ -100,6 +111,26 @@ test("records optional school and non-student category", () => {
   });
   assert.equal(registration.school, "Ikeja Senior College");
   assert.equal(registration.attendeeType, "Non-student");
+});
+
+test("known schools and submitted custom schools are available as options", async () => {
+  const initialResponse = await fetch(`${baseUrl}/api/schools`);
+  assert.equal(initialResponse.status, 200);
+  const initialSchools = (await initialResponse.json()).schools;
+  assert.ok(initialSchools.includes("Ikeja Senior High School"));
+  assert.ok(initialSchools.includes("Apostolic Faith Secondary School"));
+
+  const customSchool = "Community Test Academy";
+  const registrationResponse = await fetch(`${baseUrl}/api/registrations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...validRegistration, school: customSchool }),
+  });
+  assert.equal(registrationResponse.status, 201);
+
+  const updatedResponse = await fetch(`${baseUrl}/api/schools`);
+  const updatedSchools = (await updatedResponse.json()).schools;
+  assert.ok(updatedSchools.includes(customSchool));
 });
 
 test("rejects invalid phone numbers", () => {
@@ -217,7 +248,7 @@ test("reports Google authentication failures without returning a false success",
   }
 });
 
-test("Netlify function validates method, JSON, and age before Google access", async () => {
+test("Netlify function validates method and JSON before Google access", async () => {
   const methodResponse = await netlifyHandler({ httpMethod: "GET" });
   assert.equal(methodResponse.statusCode, 405);
 
@@ -228,12 +259,26 @@ test("Netlify function validates method, JSON, and age before Google access", as
   assert.equal(jsonResponse.statusCode, 400);
   assert.match(JSON.parse(jsonResponse.body).error, /valid JSON/);
 
-  const underageResponse = await netlifyHandler({
+  const validRegistrationResponse = await netlifyHandler({
     httpMethod: "POST",
     body: JSON.stringify({ ...validRegistration, birthYear: 2015 }),
   });
-  assert.equal(underageResponse.statusCode, 400);
-  assert.equal(JSON.parse(underageResponse.body).code, "UNDERAGE");
+  assert.equal(validRegistrationResponse.statusCode, 502);
+  assert.equal(JSON.parse(validRegistrationResponse.body).error, "Could not save your registration right now. Please try again later.");
+});
+
+test("Netlify school function requires GET and reports missing config", async () => {
+  const methodResponse = await schoolsHandler({ httpMethod: "POST" });
+  assert.equal(methodResponse.statusCode, 405);
+
+  const previousSpreadsheetId = process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
+  delete process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
+  try {
+    const configResponse = await schoolsHandler({ httpMethod: "GET" });
+    assert.equal(configResponse.statusCode, 500);
+  } finally {
+    process.env.GOOGLE_SHEETS_SPREADSHEET_ID = previousSpreadsheetId;
+  }
 });
 
 test("local server serves only files from the Netlify publish folder", async () => {

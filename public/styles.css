@@ -132,7 +132,8 @@ h1 {
   font-weight: 400;
 }
 
-.field input:not([type="radio"]) {
+.field input:not([type="radio"]),
+.field select {
   width: 100%;
   min-height: 52px;
   padding: 0 15px;
@@ -149,12 +150,22 @@ h1 {
   color: #a4a8b7;
 }
 
-.field input:not([type="radio"]):focus {
+.field select:invalid {
+  color: #a4a8b7;
+}
+
+.field select:valid {
+  color: var(--ink);
+}
+
+.field input:not([type="radio"]):focus,
+.field select:focus {
   border-color: var(--teal);
   box-shadow: 0 0 0 3px rgb(36 169 181 / 14%);
 }
 
-.field input[aria-invalid="true"] {
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
   border-color: #c74748;
 }
 
